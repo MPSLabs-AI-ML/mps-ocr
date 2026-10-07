@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pdf-data-extractor"
+version = "0.1.0"
+description = "Default install: pdf-data-extractor-core + PyMuPDF."
+requires-python = ">=3.9"
+dependencies = ["pdf-data-extractor-core[pymupdf]==0.1.0"]
+
+# This distribution contains no code, only the dependency above.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

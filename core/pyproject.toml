@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pdf-data-extractor-core"
+version = "0.1.0"
+description = "One API for PDF data extraction. Install only the engines you choose."
+readme = "README.md"
+requires-python = ">=3.9"
+# No base dependencies on purpose: you choose engines via extras.
+dependencies = []
+
+[project.optional-dependencies]
+pymupdf   = ["pymupdf>=1.24.0"]
+# OCR engines that need page images use pypdfium2 to render (no pymupdf needed)
+tesseract = ["pytesseract>=0.3.10", "Pillow>=10.0", "pypdfium2>=4.0"]
+easyocr   = ["easyocr>=1.7", "numpy", "Pillow>=10.0", "pypdfium2>=4.0"]
+paddleocr = ["paddleocr>=2.7", "paddlepaddle>=2.6", "numpy", "Pillow>=10.0", "pypdfium2>=4.0"]
+ocrmypdf  = ["ocrmypdf>=16.0", "pypdfium2>=4.0"]
+docling   = ["docling>=2.0"]
+mineru    = ["mineru[core]>=2.0"]
+all = [
+  "pdf-data-extractor-core[pymupdf,tesseract,easyocr,paddleocr,ocrmypdf,docling,mineru]",
+]
+
+[project.scripts]
+pdx = "pdf_data_extractor.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pdf_data_extractor"]

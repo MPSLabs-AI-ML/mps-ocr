@@ -1,4 +1,4 @@
-# pdf-data-extractor (repo)
+# pdf-data-extractor
 
 * `core/`    -> published as **pdf-data-extractor-core** (all the code; extras choose engines, no default engine)
 * `default/` -> published as **pdf-data-extractor** (empty wheel that depends on `core[pymupdf]`)

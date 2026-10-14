@@ -69,7 +69,25 @@ def default_engine_name() -> str:
         if get_engine_class(n).is_available():
             return n
     raise PDFExtractorError(
-        "No extraction engine is installed. Install the default with "
-        "'pip install pdf-data-extractor' or pick one with "
+        "No extraction engine is installed. Install all engines with "
+        "'pip install pdf-data-extractor' or pick some with "
         "'pip install pdf-data-extractor-core[easyocr]'."
     )
+
+
+def engines_supporting(capability, installed_only: bool = True) -> list:
+    """Engine names implementing `capability`, best first."""
+    out = []
+    for n in known_engines():
+        cls = get_engine_class(n)
+        if issubclass(cls, capability) and (cls.is_available() or not installed_only):
+            out.append(n)
+    return sorted(out, key=lambda n: _PREFERENCE.index(n) if n in _PREFERENCE else 99)
+
+
+def describe_engines() -> dict:
+    return {
+        n: {"installed": c.is_available(), "capabilities": [x.__name__ for x in c.capabilities()]}
+        for n in known_engines()
+        for c in [get_engine_class(n)]
+    }

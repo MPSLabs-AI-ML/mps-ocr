@@ -3,23 +3,26 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from importlib.util import find_spec
 from pathlib import Path
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, Optional
 
 from .exceptions import EngineNotInstalledError
+from .interfaces import Capability
 from .models import ExtractionResult
 
 
 class BaseEngine(ABC):
-    """Contract every engine implements.
+    """Common plumbing for every engine. Engines ALSO inherit the capability
+    interfaces (interfaces.py) they genuinely support.
 
     Rules for engine authors:
-      * Never import the heavy library at module level - import inside methods.
-      * Declare `requires` (top-level import names) so availability can be
-        checked without importing anything.
+      * Import the heavy library inside methods, never at module level.
+      * Declare `requires` (top-level import names) for availability checks.
+      * Use the library's own features inside each capability method, and expose
+        the underlying object through `native` for anything the interfaces don't cover.
     """
 
     name: ClassVar[str]
-    extra: ClassVar[Optional[str]] = None  # pip extra that installs this engine
+    extra: ClassVar[Optional[str]] = None
     requires: ClassVar[tuple] = ()
     is_ocr: ClassVar[bool] = False
 
@@ -35,9 +38,18 @@ class BaseEngine(ABC):
         if not cls.is_available():
             raise EngineNotInstalledError(cls.name, cls.extra)
 
+    @classmethod
+    def capabilities(cls) -> list:
+        return [c for c in Capability.__subclasses__() if issubclass(cls, c)]
+
+    @property
+    def native(self) -> Any:
+        """The underlying library object (Reader, PaddleOCR, DocumentConverter, module...)."""
+        return None
+
     def _opts(self, overrides: dict) -> dict:
         return {**self.options, **overrides}
 
     @abstractmethod
     def extract(self, path: str | Path, pages=None, **opts) -> ExtractionResult:
-        """`pages`: None for all, or iterable of 1-based page numbers."""
+        """Generic 'give me a full ExtractionResult' entry point (used by fallback/hybrid)."""

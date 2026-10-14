@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pdf-data-extractor-core"
+name = "mps-ocr-core"
 version = "0.2.0"
 description = "One library for PDF data extraction. Capability interfaces, pluggable engines, install only what you need."
 readme = "README.md"
@@ -23,7 +23,7 @@ ocrmypdf  = ["ocrmypdf>=16.0", "pypdfium2>=4.0"]
 docling   = ["docling>=2.18"]
 mineru    = ["mineru[core]>=2.0"]
 all = [
-  "pdf-data-extractor-core[pymupdf,tesseract,easyocr,paddleocr,ocrmypdf,docling,mineru]",
+  "mps-ocr-core[pymupdf,tesseract,easyocr,paddleocr,ocrmypdf,docling,mineru]",
 ]
 
 [project.scripts]

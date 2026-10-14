@@ -3,11 +3,11 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pdf-data-extractor"
+name = "mps-ocr"
 version = "0.2.0"
-description = "Default install: pdf-data-extractor-core with ALL engines."
+description = "Default install: mps-ocr-core with ALL engines."
 requires-python = ">=3.10"
-dependencies = ["pdf-data-extractor-core[all]==0.2.0"]
+dependencies = ["mps-ocr-core[all]==0.2.0"]
 
 # This distribution contains no code, only the dependency above.
 [tool.hatch.build.targets.wheel]

@@ -1,7 +1,7 @@
-# pdf-data-extractor
+# mps-ocr
 
-* `core/`    -> **pdf-data-extractor-core**: all the code; extras choose engines. Dev project (uv, Python 3.13).
-* `default/` -> **pdf-data-extractor**: empty wheel that depends on `core[all]` (bare install = every engine).
+* `core/`    -> **mps-ocr-core**: all the code; extras choose engines. Dev project (uv, Python 3.13).
+* `default/` -> **mps-ocr**: empty wheel that depends on `core[all]` (bare install = every engine).
 
 ```bash
 cd core && uv sync && uv run pytest

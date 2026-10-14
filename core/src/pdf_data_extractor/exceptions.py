@@ -11,7 +11,7 @@ class UnknownEngineError(PDFExtractorError):
 class EngineNotInstalledError(PDFExtractorError):
     def __init__(self, engine: str, extra: str | None = None):
         hint = (
-            f"pip install 'pdf-data-extractor-core[{extra}]'" if extra else "pip install pdf-data-extractor"
+            f"pip install 'mps-ocr-core[{extra}]'" if extra else "pip install mps-ocr"
         )
         super().__init__(f"Engine '{engine}' is not installed. Install it with:  {hint}")
         self.engine = engine

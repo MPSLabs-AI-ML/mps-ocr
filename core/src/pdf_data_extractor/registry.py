@@ -70,8 +70,8 @@ def default_engine_name() -> str:
             return n
     raise PDFExtractorError(
         "No extraction engine is installed. Install all engines with "
-        "'pip install pdf-data-extractor' or pick some with "
-        "'pip install pdf-data-extractor-core[easyocr]'."
+        "'pip install mps-ocr' or pick some with "
+        "'pip install mps-ocr-core[easyocr]'."
     )
 
 

@@ -1,4 +1,4 @@
-# pdf-data-extractor-core
+# mps-ocr-core
 
 One library for PDF data extraction. Each OCR/extraction library is wrapped behind **capability
 interfaces**, so projects ask for *what they need* and every library is used through its own native features.
@@ -7,11 +7,11 @@ interfaces**, so projects ask for *what they need* and every library is used thr
 
 | Command | You get |
 |---|---|
-| `uv add pdf-data-extractor` | core + **all engines** (default) |
-| `uv add "pdf-data-extractor-core[easyocr]"` | core + only EasyOCR |
-| `uv add "pdf-data-extractor-core[pymupdf,docling]"` | core + only those two |
+| `uv add mps-ocr` | core + **all engines** (default) |
+| `uv add "mps-ocr-core[easyocr]"` | core + only EasyOCR |
+| `uv add "mps-ocr-core[pymupdf,docling]"` | core + only those two |
 
-From a git repo: `uv add "pdf-data-extractor-core[easyocr] @ git+https://github.com/you/pdf-data-extractor#subdirectory=core"`
+From a git repo: `uv add "mps-ocr-core[easyocr] @ git+https://github.com/you/mps-ocr#subdirectory=core"`
 (`pip install` works the same way.) Extras: `pymupdf tesseract easyocr paddleocr ocrmypdf docling mineru all`.
 `tesseract` and `ocrmypdf` also need the Tesseract binary (and Ghostscript) installed on the machine.
 

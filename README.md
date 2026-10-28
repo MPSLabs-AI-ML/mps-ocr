@@ -1,8 +1,10 @@
-# pdf-data-extractor
+# mps-ocr
 
-* `core/`    -> published as **pdf-data-extractor-core** (all the code; extras choose engines, no default engine)
-* `default/` -> published as **pdf-data-extractor** (empty wheel that depends on `core[pymupdf]`)
+* `core/`    -> **mps-ocr-core**: all the code; extras choose engines. Dev project (uv, Python 3.13).
+* `default/` -> **mps-ocr**: empty wheel that depends on `core[all]` (bare install = every engine).
 
-Build both: `(cd core && python -m build) && (cd default && python -m build)`
-Publish both to your index; keep the pinned version in `default/pyproject.toml` in sync with core.
-See `core/README.md` for usage.
+```bash
+cd core && uv sync && uv run pytest
+(cd core && uv build) && (cd default && uv build)     # publish both; keep the pin in default/ in sync
+```
+See `core/README.md`.

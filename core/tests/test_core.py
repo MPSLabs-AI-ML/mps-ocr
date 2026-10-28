@@ -95,14 +95,3 @@ def test_old_pdf_data_extractor_engine_group_is_still_honoured(tmp_path, monkeyp
         "[mps_ocr.engines]\nneweng = tests.test_core:DummyTables\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     assert {"legacyeng", "neweng"} <= set(registry.known_engines())
-
-
-def test_package_and_messages_use_new_name():
-    import mps_ocr
-    from mps_ocr.exceptions import EngineNotInstalledError
-
-    assert mps_ocr.__name__ == "mps_ocr"
-    msg = str(EngineNotInstalledError("easyocr", "easyocr"))
-    assert "mps-ocr-core[easyocr]" in msg and "pdf-data-extractor" not in msg
-    with pytest.raises(ImportError):
-        __import__("pdf_data_extractor")

@@ -1,87 +1,108 @@
-# pdf-data-extractor
+# mps-ocr-core
 
-One API for PDF data extraction. Install **only** the engines a project needs.
+One library for PDF data extraction. Each OCR/extraction library is wrapped behind **capability
+interfaces**, so projects ask for *what they need* and every library is used through its own native features.
 
-## Installing: the default vs. choosing engines
+## Install (uv)
 
-Pip extras are additive (a base dependency is always installed), so this repo builds **two packages**:
-
-| You run | You get |
+| Command | You get |
 |---|---|
-| `pip install pdf-data-extractor` | core + **PyMuPDF** (the default) |
-| `pip install "pdf-data-extractor-core[easyocr]"` | core + **only** EasyOCR (no PyMuPDF) |
-| `pip install "pdf-data-extractor-core[tesseract,docling]"` | core + only those two |
-| `pip install "pdf-data-extractor-core[all]"` | every engine |
+| `uv add mps-ocr` | core + **all engines** (default) |
+| `uv add "mps-ocr-core[easyocr]"` | core + only EasyOCR |
+| `uv add "mps-ocr-core[pymupdf,docling]"` | core + only those two |
 
-| Extra | Good for | System requirement |
-|---|---|---|
-| `pymupdf`   | digital PDFs, fast, tables | - |
-| `tesseract` | scanned pages, light OCR | Tesseract binary |
-| `easyocr`   | scanned pages, many languages | PyTorch (pulled in) |
-| `paddleocr` | high-accuracy OCR | PaddlePaddle (pulled in) |
-| `ocrmypdf`  | searchable PDF + extract | Tesseract, Ghostscript |
-| `docling`   | layout, tables, markdown | - |
-| `mineru`    | complex layouts, formulas | - |
+From a git repo: `uv add "mps-ocr-core[easyocr] @ git+https://github.com/you/mps-ocr#subdirectory=core"`
+(`pip install` works the same way.) Extras: `pymupdf tesseract easyocr paddleocr ocrmypdf docling mineru all`.
+`tesseract` and `ocrmypdf` also need the Tesseract binary (and Ghostscript) installed on the machine.
 
-OCR extras render pages with the small `pypdfium2`, so they work without PyMuPDF.
-If you don't name an engine in code, the first installed one is used (PyMuPDF preferred).
+## Capability interfaces
 
-Private git install, e.g.:
-`pip install "pdf-data-extractor-core[easyocr] @ git+https://github.com/you/pdf-data-extractor.git#subdirectory=core"`
+Different libraries do different things, so there is no one-size-fits-all `extract()`. Engines implement
+only the interfaces they genuinely support:
 
-## Usage
+| Interface | Method | pymupdf | tesseract | easyocr | paddleocr | ocrmypdf | docling | mineru |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `TextExtractor` | `extract_text` | ✓ | | | | | ✓ | ✓ |
+| `OCRExtractor` | `ocr` | | ✓ | ✓ | ✓ | ✓ | | |
+| `TableExtractor` | `extract_tables` | ✓ | | | | | ✓ | ✓ |
+| `MarkdownConverter` | `to_markdown` | | | | | | ✓ | ✓ |
+| `LayoutAnalyzer` | `analyze_layout` | | | | | | ✓ | ✓ |
+| `SearchablePDFMaker` | `make_searchable_pdf` | | | | | ✓ | | |
+| `ImageExtractor` | `extract_images` | ✓ | | | | | | |
+| `MetadataReader` | `read_metadata` | ✓ | | | | | | |
 
 ```python
-from pdf_data_extractor import PDFExtractor
+from mps_ocr import PDFExtractor, TableExtractor
 
-ex = PDFExtractor(
-    engine="easyocr",                                   # optional; omit = first installed engine
-    engine_options={"easyocr": {"languages": ["en", "hi"], "gpu": False},
-                    "tesseract": {"lang": "eng"}},
-    ocr_engine="easyocr",                               # used by extract_hybrid
-)
+ex = PDFExtractor(engine_options={
+    "easyocr":   {"languages": ["en", "hi"], "readtext_kwargs": {"contrast_ths": 0.2}},
+    "tesseract": {"lang": "eng", "psm": 6},
+    "pymupdf":   {"table_settings": {"strategy": "text"}},
+})
 
-res = ex.extract("a.pdf")                               # default engine
-res = ex.extract("scan.pdf", engine="easyocr", pages=[1, 2])
-print(res.text, res.markdown, res.tables, res.to_json())
+ex.extract_text("a.pdf", engine="pymupdf")
+ex.ocr("scan.pdf", engine="easyocr", languages=["en"])
+ex.extract_tables("a.pdf", engine="pymupdf")        # or "docling" / "mineru"
+ex.to_markdown("a.pdf")                              # no engine: best installed one that can
+ex.analyze_layout("a.pdf", engine="docling")
+ex.make_searchable_pdf("scan.pdf", "out.pdf", engine="ocrmypdf", languages=["eng"])
+ex.extract_images("a.pdf")[0].save("img.png")
 
-# digital pages via pymupdf, only scanned/empty pages go to OCR
-res = ex.extract_hybrid("mixed.pdf")
-
-# first engine that yields enough text wins
-res = ex.extract_with_fallback("x.pdf", ["pymupdf", "tesseract", "easyocr"])
-
-# compare engines on one file
-results = ex.extract_many("x.pdf", ["pymupdf", "docling"])
+tables = ex.use(TableExtractor, "docling")           # typed interface access
 ```
 
-If an engine is not installed you get a clear message:
-`Engine 'easyocr' is not installed. Install it with: pip install 'pdf-data-extractor-core[easyocr]'`
+* **Engine given** -> strict: `CapabilityNotSupportedError` tells you which engines can do it.
+* **Engine omitted** -> the default engine if it supports the capability, else the best installed one that does.
+* `engines_supporting(TableExtractor)` / `describe_engines()` show what is installed and what it can do.
 
-CLI: `pdx engines`, `pdx extract file.pdf -e docling -f markdown -o out.md`
+### Using the library's full power
 
-## Result model
+* **Per-engine options** are passed through to the real library call
+  (`readtext_kwargs`, `paddle_kwargs`, `predict_kwargs`, `ocrmypdf_kwargs`, `converter_kwargs`, `table_settings`, ...).
+* **`ex.native("easyocr")`** returns the underlying object (`easyocr.Reader`, `PaddleOCR`, `DocumentConverter`,
+  the `pymupdf` / `pytesseract` / `ocrmypdf` module) for anything the interfaces don't cover.
+* OCR `languages` use the engine's own codes (tesseract `eng`, easyocr `en`); PaddleOCR uses the first entry.
 
-`ExtractionResult(source, engine, pages, metadata)` → `PageResult(number, text, blocks, tables, markdown, engine, ocr)`
-→ `TextBlock(text, bbox, confidence)`, `Table(rows, bbox, html)`. Same shape for every engine, so projects never
-depend on a specific library's output.
+### Mixing engines
+
+```python
+ex.extract_hybrid("mixed.pdf", text_engine="pymupdf", ocr_engine="easyocr")   # OCR only empty pages
+ex.extract_with_fallback("x.pdf", ["pymupdf", "tesseract", "easyocr"])
+ex.extract_many("x.pdf", ["pymupdf", "docling"])
+```
+
+All engines return the same models (`ExtractionResult` -> `PageResult` -> `TextBlock` / `Table`, plus
+`LayoutElement`, `ExtractedImage`), so project code never depends on a specific library's output.
 
 ## Adding an engine
 
 ```python
-from pdf_data_extractor import BaseEngine, register_engine
+from mps_ocr import BaseEngine, OCRExtractor, register_engine
 
-class MyEngine(BaseEngine):
+class MyEngine(BaseEngine, OCRExtractor):          # inherit only what it really supports
     name = "my"; extra = "my"; requires = ("my_lib",)
-    def extract(self, path, pages=None, **opts): ...   # import my_lib INSIDE here
-
-register_engine("my", MyEngine)
+    def extract(self, path, pages=None, **opts): ...
+    def ocr(self, path, pages=None, languages=None, **opts): ...   # import my_lib INSIDE methods
+register_engine("my", MyEngine)                    # or entry-point group "mps_ocr.engines" (old "pdf_data_extractor.engines" still read)
 ```
-Or ship it in another package via the `pdf_data_extractor.engines` entry-point group.
 
-## Notes
-* Heavy imports happen only inside engine methods, so importing the library stays cheap.
-* Engine objects are cached per `PDFExtractor`; OCR models load once.
-* PaddleOCR, Docling and MinerU have large and sometimes conflicting dependency trees. If they clash in
-  one venv, install MinerU separately and set `engine_options={"mineru": {"command": "/other/venv/bin/mineru"}}`.
-* Library APIs for PaddleOCR/Docling/MinerU change between versions; each engine is isolated in one file so fixes are local.
+## Development (uv)
+
+```bash
+uv sync                          # Python 3.13 (.python-version) + dev tools, no engines
+uv sync --extra pymupdf          # add the engines you want to work on
+uv sync --all-extras             # everything (large)
+uv run pytest
+uv run mps-ocr engines               # engines, install status, capabilities
+uv lock                          # commit uv.lock
+uv build && uv publish
+```
+
+If `uv lock` reports conflicting extras, declare them under `[tool.uv] conflicts` in `pyproject.toml`
+(example included, commented out).
+
+## Python 3.13 notes
+
+Developed against 3.13. From the projects' own docs: PaddlePaddle ships cp313 wheels, Docling supports 3.13
+(2.18+), MinerU supports 3.10-3.13 (not 3.13 on Windows). I haven't verified EasyOCR or OCRmyPDF on 3.13 myself.
+MinerU runs via its CLI in a subprocess, so it can live in a separate environment (`{"mineru": {"command": "..."}}`).

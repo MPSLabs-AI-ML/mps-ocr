@@ -20,6 +20,32 @@ class Table:
     rows: list = field(default_factory=list)  # list[list[str]]
     bbox: Optional[BBox] = None
     html: Optional[str] = None  # some engines (mineru) only give HTML
+    page: Optional[int] = None  # 1-based
+
+
+@dataclass
+class LayoutElement:
+    """One detected region. `kind` is the engine's own label (e.g. 'section_header',
+    'text', 'table', 'picture', 'formula', 'heading'); bbox units are engine-specific."""
+
+    page: int
+    kind: str
+    text: str = ""
+    bbox: Optional[BBox] = None
+    level: Optional[int] = None
+
+
+@dataclass
+class ExtractedImage:
+    page: int
+    data: bytes
+    ext: str
+    width: int = 0
+    height: int = 0
+
+    def save(self, path) -> None:
+        with open(path, "wb") as f:
+            f.write(self.data)
 
 
 @dataclass

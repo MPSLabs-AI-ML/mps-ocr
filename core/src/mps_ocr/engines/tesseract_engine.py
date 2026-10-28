@@ -2,12 +2,17 @@ from __future__ import annotations
 
 from ..base import BaseEngine
 from ..exceptions import ExtractionError
+from ..interfaces import OCRExtractor
 from ..models import ExtractionResult, PageResult, TextBlock
 from ..utils import normalize_pages, pdfium_doc, render_image, scale_box
 
 
-class TesseractEngine(BaseEngine):
-    """OCR via pytesseract. Needs the Tesseract binary on the system."""
+class TesseractEngine(BaseEngine, OCRExtractor):
+    """OCR via pytesseract. Needs the Tesseract binary on the system.
+
+    Options: lang='eng' ('eng+hin' for several), dpi=300, psm=<int>, oem=<int>,
+    config='...' (raw tesseract flags), tesseract_cmd='/path/to/tesseract'
+    """
 
     name = "tesseract"
     extra = "tesseract"
@@ -19,6 +24,10 @@ class TesseractEngine(BaseEngine):
 
         o = self._opts(opts)
         dpi, lang, config = o.get("dpi", 300), o.get("lang", "eng"), o.get("config", "")
+        if o.get("oem") is not None:
+            config = f"--oem {o['oem']} {config}"
+        if o.get("psm") is not None:
+            config = f"--psm {o['psm']} {config}"
         if o.get("tesseract_cmd"):
             pytesseract.pytesseract.tesseract_cmd = o["tesseract_cmd"]
         try:
@@ -58,3 +67,14 @@ class TesseractEngine(BaseEngine):
                                blocks=blocks, engine=self.name, ocr=True)
                 )
         return ExtractionResult(source=str(path), engine=self.name, pages=results)
+
+    @property
+    def native(self):
+        import pytesseract
+
+        return pytesseract
+
+    def ocr(self, path, pages=None, languages=None, **opts):
+        if languages:
+            opts["lang"] = "+".join(languages)
+        return self.extract(path, pages, **opts)

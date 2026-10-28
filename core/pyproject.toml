@@ -3,29 +3,51 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pdf-data-extractor-core"
-version = "0.1.0"
-description = "One API for PDF data extraction. Install only the engines you choose."
+name = "mps-ocr-core"
+version = "0.2.0"
+description = "One library for PDF data extraction. Capability interfaces, pluggable engines, install only what you need."
 readme = "README.md"
-requires-python = ">=3.9"
+# Developed and tested on 3.13 (.python-version). Docling needs >=3.10.
+requires-python = ">=3.10"
 # No base dependencies on purpose: you choose engines via extras.
 dependencies = []
 
 [project.optional-dependencies]
 pymupdf   = ["pymupdf>=1.24.0"]
-# OCR engines that need page images use pypdfium2 to render (no pymupdf needed)
+# OCR engines that need page images render with pypdfium2, so they work without pymupdf
 tesseract = ["pytesseract>=0.3.10", "Pillow>=10.0", "pypdfium2>=4.0"]
 easyocr   = ["easyocr>=1.7", "numpy", "Pillow>=10.0", "pypdfium2>=4.0"]
-paddleocr = ["paddleocr>=2.7", "paddlepaddle>=2.6", "numpy", "Pillow>=10.0", "pypdfium2>=4.0"]
+# paddlepaddle 3.0-3.2 have cp313 wheels; 3.3.0 had a CPU inference bug with PaddleOCR models
+paddleocr = ["paddleocr>=3.0", "paddlepaddle>=3.0,<3.3", "numpy", "Pillow>=10.0", "pypdfium2>=4.0"]
 ocrmypdf  = ["ocrmypdf>=16.0", "pypdfium2>=4.0"]
-docling   = ["docling>=2.0"]
+docling   = ["docling>=2.18"]
 mineru    = ["mineru[core]>=2.0"]
 all = [
-  "pdf-data-extractor-core[pymupdf,tesseract,easyocr,paddleocr,ocrmypdf,docling,mineru]",
+  "mps-ocr-core[pymupdf,tesseract,easyocr,paddleocr,ocrmypdf,docling,mineru]",
 ]
 
 [project.scripts]
-pdx = "pdf_data_extractor.cli:main"
+mps-ocr = "mps_ocr.cli:main"
+pdx = "mps_ocr.cli:main"   # old command name, kept so existing scripts keep working
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+
+[tool.uv]
+default-groups = ["dev"]
+# If `uv lock` reports that two extras cannot be resolved together, declare it here so uv
+# resolves them in separate forks instead of failing, e.g.:
+# conflicts = [[{ extra = "paddleocr" }, { extra = "mineru" }]]
+# MinerU has no Python 3.13 support on Windows (ray). If you lock on Windows, restrict targets:
+# environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pdf_data_extractor"]
+packages = ["src/mps_ocr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
